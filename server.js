@@ -264,7 +264,7 @@ app.get("/api/mikrotik/ping", (req, res) => {
     mode: "test"
   });
 });
-app.get("/api/mikrotik/tickets", async (req, res) => {
+app.post("/api/mikrotik/activate", async (req, res) => {
   const secret = (process.env.MIKROTIK_POLL_TOKEN || "").trim();
   const authorization = req.get("Authorization") || "";
   const token = authorization.replace(/^Bearer\s+/i, "");
@@ -276,13 +276,50 @@ app.get("/api/mikrotik/tickets", async (req, res) => {
     return res.sendStatus(401);
   }
 
-  const plans = {
-    jour: { profile: "AFRIKI_JOUR", duration: 86400 },
-    semaine: { profile: "AFRIKI_SEMAINE", duration: 604800 },
-    quinzaine: { profile: "AFRIKI_14J", duration: 1209600 },
-    mois: { profile: "AFRIKI_30J", duration: 2592000 }
-  };
+  const { id, username } = req.body || {};
 
+  if (!id || !username) {
+    return res.status(400).json({
+      error: "Informations manquantes"
+    });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE paiements
+       SET activation_status = 'activated',
+           activated_at = NOW(),
+           expiration_at = NOW() + CASE forfait
+             WHEN 'jour' THEN INTERVAL '1 day'
+             WHEN 'semaine' THEN INTERVAL '7 days'
+             WHEN 'quinzaine' THEN INTERVAL '14 days'
+             WHEN 'mois' THEN INTERVAL '30 days'
+           END
+       WHERE id = $1
+       AND hotspot_username = $2
+       AND activation_status = 'processing'
+       AND expiration_at IS NULL
+       RETURNING id, activation_status, expiration_at`,
+      [id, username]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(409).json({
+        error: "Paiement introuvable ou déjà traité"
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: "Ticket activé",
+      expiration_at: result.rows[0].expiration_at
+    });
+
+  } catch (error) {
+    console.error("Erreur confirmation activation :", error);
+    return res.sendStatus(500);
+  }
+});
   try {
     const username = "AFR" + randomBytes(6).toString("hex");
     const password = randomBytes(8).toString("hex");
