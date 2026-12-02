@@ -264,6 +264,72 @@ app.get("/api/mikrotik/ping", (req, res) => {
     mode: "test"
   });
 });
+app.get("/api/mikrotik/tickets", async (req, res) => {
+  const secret = (process.env.MIKROTIK_POLL_TOKEN || "").trim();
+  const authorization = req.get("Authorization") || "";
+  const token = authorization.replace(/^Bearer\s+/i, "");
+
+  const a = Buffer.from(secret);
+  const b = Buffer.from(token);
+
+  if (!secret || a.length !== b.length || !timingSafeEqual(a, b)) {
+    return res.sendStatus(401);
+  }
+
+  const plans = {
+    jour: { profile: "AFRIKI_JOUR", duration: 86400 },
+    semaine: { profile: "AFRIKI_SEMAINE", duration: 604800 },
+    quinzaine: { profile: "AFRIKI_14J", duration: 1209600 },
+    mois: { profile: "AFRIKI_30J", duration: 2592000 }
+  };
+
+  try {
+    const username = "AFR" + randomBytes(6).toString("hex");
+    const password = randomBytes(8).toString("hex");
+
+    const result = await pool.query(
+      `WITH prochain AS (
+        SELECT id
+        FROM paiements
+        WHERE statut = 'confirmed'
+        AND forfait IN ('jour', 'semaine', 'quinzaine', 'mois')
+        AND activation_status = 'waiting'
+        ORDER BY date_confirmation ASC
+        FOR UPDATE SKIP LOCKED
+        LIMIT 1
+      )
+      UPDATE paiements p
+      SET activation_status = 'processing',
+          activation_claimed_at = NOW(),
+          hotspot_username = COALESCE(p.hotspot_username, $1),
+          hotspot_password = COALESCE(p.hotspot_password, $2)
+      FROM prochain
+      WHERE p.id = prochain.id
+      RETURNING p.id, p.forfait,
+                p.hotspot_username, p.hotspot_password`,
+      [username, password]
+    );
+
+    if (result.rows.length === 0) {
+      return res.type("text/plain").send("NONE");
+    }
+
+    const ticket = result.rows[0];
+   const plan = plans[ticket.forfait];
+
+    return res.type("text/plain").send([
+      ticket.id,
+      ticket.hotspot_username,
+      ticket.hotspot_password,
+      plan.profile,
+      plan.duration
+    ].join("|"));
+
+  } catch (error) {
+    console.error("Erreur récupération ticket :", error);
+    return res.sendStatus(500);
+  }
+});
 app.post("/api/mikrotik/activate", async (req, res) => {
   const secret = (process.env.MIKROTIK_POLL_TOKEN || "").trim();
   const authorization = req.get("Authorization") || "";
