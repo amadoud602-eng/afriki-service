@@ -345,9 +345,98 @@ app.post("/api/mikrotik/activate", async (req, res) => {
   const { id, username } = req.body || {};
 
   if (!id || !username) {
-    return res.status(400).json({
-      error: "Informations manquantes"
-    });
+    return res.sendStatus(400);
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE paiements
+       SET expiration_at = COALESCE(
+         expiration_at,
+         NOW() + CASE forfait
+           WHEN 'jour' THEN INTERVAL '1 day'
+           WHEN 'semaine' THEN INTERVAL '7 days'
+           WHEN 'quinzaine' THEN INTERVAL '14 days'
+           WHEN 'mois' THEN INTERVAL '30 days'
+         END
+       )
+       WHERE id = $1
+       AND hotspot_username = $2
+       AND activation_status = 'processing'
+       AND statut = 'confirmed'
+       RETURNING expiration_at`,
+      [id, username]
+    );
+
+    if (result.rowCount === 0) {
+      return res.sendStatus(409);
+    }
+
+    const date = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Africa/Dakar",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric"
+    }).format(result.rows[0].expiration_at);
+
+    const heure = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Africa/Dakar",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23"
+    }).format(result.rows[0].expiration_at);
+
+    return res.type("text/plain").send(date + "|" + heure);
+
+  } catch (error) {
+    console.error("Erreur préparation activation :", error);
+    return res.sendStatus(500);
+  }
+});
+
+app.post("/api/mikrotik/confirm", async (req, res) => {
+  const secret = (process.env.MIKROTIK_POLL_TOKEN || "").trim();
+  const authorization = req.get("Authorization") || "";
+  const token = authorization.replace(/^Bearer\s+/i, "");
+
+  const a = Buffer.from(secret);
+  const b = Buffer.from(token);
+
+  if (!secret || a.length !== b.length || !timingSafeEqual(a, b)) {
+    return res.sendStatus(401);
+  }
+
+  const { id, username } = req.body || {};
+
+  if (!id || !username) {
+    return res.sendStatus(400);
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE paiements
+       SET activation_status = 'activated',
+           activated_at = NOW()
+       WHERE id = $1
+       AND hotspot_username = $2
+       AND activation_status = 'processing'
+       AND expiration_at IS NOT NULL
+       RETURNING id`,
+      [id, username]
+    );
+
+    if (result.rowCount === 0) {
+      return res.sendStatus(409);
+    }
+
+    return res.json({ success: true });
+
+  } catch (error) {
+    console.error("Erreur confirmation ticket :", error);
+    return res.sendStatus(500);
+  }
+});
   }
 
   try {
