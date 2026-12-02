@@ -368,19 +368,27 @@ app.post("/api/mikrotik/activate", async (req, res) => {
        RETURNING id, activation_status, expiration_at`,
       [id, username]
     );
-
     if (result.rowCount === 0) {
       return res.status(409).json({
         error: "Paiement introuvable ou déjà traité"
       });
     }
 
-    return res.json({
-      success: true,
-      message: "Ticket activé",
-      expiration_at: result.rows[0].expiration_at
-    });
+   const expiration = new Date(result.rows[0].expiration_at);
 
+const date = [
+  String(expiration.getUTCDate()).padStart(2, "0"),
+  String(expiration.getUTCMonth() + 1).padStart(2, "0"),
+  expiration.getUTCFullYear()
+].join("/");
+
+const heure = [
+  String(expiration.getUTCHours()).padStart(2, "0"),
+  String(expiration.getUTCMinutes()).padStart(2, "0"),
+  String(expiration.getUTCSeconds()).padStart(2, "0")
+].join(":");
+
+return res.type("text/plain").send(date + "|" + heure);
   } catch (error) {
     console.error("Erreur confirmation activation :", error);
     return res.sendStatus(500);
