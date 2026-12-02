@@ -437,52 +437,6 @@ app.post("/api/mikrotik/confirm", async (req, res) => {
     return res.sendStatus(500);
   }
 });
-  }
-
-  try {
-    const result = await pool.query(
-      `UPDATE paiements
-       SET activation_status = 'activated',
-           activated_at = NOW(),
-           expiration_at = NOW() + CASE forfait
-             WHEN 'jour' THEN INTERVAL '1 day'
-             WHEN 'semaine' THEN INTERVAL '7 days'
-             WHEN 'quinzaine' THEN INTERVAL '14 days'
-             WHEN 'mois' THEN INTERVAL '30 days'
-           END
-       WHERE id = $1
-       AND hotspot_username = $2
-       AND activation_status = 'processing'
-       AND expiration_at IS NULL
-       RETURNING id, activation_status, expiration_at`,
-      [id, username]
-    );
-    if (result.rowCount === 0) {
-      return res.status(409).json({
-        error: "Paiement introuvable ou déjà traité"
-      });
-    }
-
-   const expiration = new Date(result.rows[0].expiration_at);
-
-const date = [
-  String(expiration.getUTCDate()).padStart(2, "0"),
-  String(expiration.getUTCMonth() + 1).padStart(2, "0"),
-  expiration.getUTCFullYear()
-].join("/");
-
-const heure = [
-  String(expiration.getUTCHours()).padStart(2, "0"),
-  String(expiration.getUTCMinutes()).padStart(2, "0"),
-  String(expiration.getUTCSeconds()).padStart(2, "0")
-].join(":");
-
-return res.type("text/plain").send(date + "|" + heure);
-  } catch (error) {
-    console.error("Erreur confirmation activation :", error);
-    return res.sendStatus(500);
-  }
-});
 app.get("/health", (req, res) => {
   res.json({
     service: "AFRIKI SERVICE",
