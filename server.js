@@ -348,7 +348,7 @@ app.get("/api/mikrotik/tickets", async (req, res) => {
     quinzaine: { profile: "AFRIKI_14J", duration: 1209600 },
     mois: { profile: "AFRIKI_30J", duration: 2592000 }
   };
-
+  
   try {
     const username = "AFR" + randomBytes(6).toString("hex");
     const password = randomBytes(8).toString("hex");
@@ -455,7 +455,6 @@ app.post("/api/mikrotik/activate", async (req, res) => {
   try {
     const username = "AFR" + randomBytes(6).toString("hex");
     const password = randomBytes(8).toString("hex");
-
     const result = await pool.query(
       `WITH prochain AS (
         SELECT id
