@@ -1,5 +1,5 @@
 const express = require("express");
-const { createHmac, timingSafeEqual, randomBytes } = require("crypto");
+const { createHmac, timingSafeEqual, randomBytes, randomInt } = require("crypto");
 const { Pool } = require("pg");
 const app = express();
 const pool = new Pool({
@@ -284,8 +284,11 @@ app.get("/api/mikrotik/tickets", async (req, res) => {
   };
 
   try {
-    const username = "AFR" + randomBytes(6).toString("hex");
-    const password = randomBytes(8).toString("hex");
+  const username = Array.from({ length: 4 }, () =>
+  String.fromCharCode(65 + randomInt(0, 26))
+).join("");
+
+const password = String(randomInt(0, 10000)).padStart(4, "0");
 
     const result = await pool.query(
       `WITH prochain AS (
