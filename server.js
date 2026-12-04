@@ -455,6 +455,11 @@ app.get("/plans", (req, res) => {
 });
 app.post("/api/paiements", async (req, res) => {
   try {
+if (process.env.PAYMENTS_ENABLED !== "true") {
+  return res.status(503).json({
+    erreur: "Les paiements sont actuellement désactivés."
+  });
+}
     const { forfait, moyen } = req.body || {};
 
     const plan = forfaits.find((p) => p.id === forfait);
