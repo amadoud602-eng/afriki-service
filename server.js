@@ -533,6 +533,119 @@ await pool.query(
     });
   }
 });
+app.get("/paiement", (req, res) => {
+  res.send(`
+    <!DOCTYPE html>
+    <html lang="fr">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>AFRIKI SERVICE - Paiement</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          background: #f1f5f9;
+          margin: 0;
+          padding: 20px;
+        }
+        .container {
+          max-width: 450px;
+          margin: 30px auto;
+          background: white;
+          padding: 25px;
+          border-radius: 12px;
+          box-shadow: 0 3px 12px #0002;
+        }
+        h1 {
+          text-align: center;
+          color: #087443;
+        }
+        label {
+          display: block;
+          margin-top: 18px;
+          font-weight: bold;
+        }
+        select, button {
+          width: 100%;
+          padding: 13px;
+          margin-top: 8px;
+          border-radius: 7px;
+          font-size: 16px;
+        }
+        button {
+          background: #087443;
+          color: white;
+          border: none;
+          cursor: pointer;
+          margin-top: 25px;
+        }
+        .info {
+          background: #fff3cd;
+          padding: 12px;
+          border-radius: 7px;
+          margin-top: 20px;
+          text-align: center;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <h1>AFRIKI SERVICE</h1>
+        <p style="text-align:center">Choisissez votre forfait Internet</p>
+
+        <form id="paymentForm">
+          <label>Votre forfait</label>
+          <select id="forfait" required>
+            <option value="">Chargement des forfaits...</option>
+          </select>
+
+          <label>Moyen de paiement</label>
+          <select id="moyen" required>
+            <option value="wave">Wave</option>
+            <option value="orange">Orange Money</option>
+          </select>
+
+          <button type="submit">Continuer</button>
+        </form>
+
+        <div class="info">
+          Paiements actuellement en mode test.
+          Aucun paiement réel ne sera effectué.
+        </div>
+
+        <p id="message"></p>
+      </div>
+
+      <script>
+        fetch("/plans")
+          .then(response => response.json())
+          .then(plans => {
+            const select = document.getElementById("forfait");
+            select.innerHTML = '<option value="">Choisir un forfait</option>';
+
+            plans.forEach(plan => {
+              const option = document.createElement("option");
+              option.value = plan.id;
+              option.textContent = plan.nom + " - " + plan.prix + " FCFA";
+              select.appendChild(option);
+            });
+          })
+          .catch(() => {
+            document.getElementById("message").textContent =
+              "Impossible de charger les forfaits.";
+          });
+
+        document.getElementById("paymentForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          document.getElementById("message").textContent =
+            "Les paiements sont désactivés pour le moment. Aucun débit ne sera effectué.";
+        });
+      </script>
+    </body>
+    </html>
+  `);
+});
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, "0.0.0.0", () => {
