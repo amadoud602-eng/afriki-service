@@ -56,6 +56,11 @@ if (dejaTraite.rowCount > 0) {
   return res.sendStatus(200);
 }
     const apiKey = (process.env.ORVLABS_API_KEY || "").trim();
+    if (!apiKey.startsWith("sk_221_pay_test_")) {
+  return res.status(503).json({
+    erreur: "Seules les clés de test 221 Pay sont autorisées."
+  });
+}
     const apiUrl = process.env.ORVLABS_API_URL;
 
     const verification = await fetch(
