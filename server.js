@@ -484,6 +484,7 @@ const apiKey = (process.env.ORVLABS_API_KEY || "").trim();
   console.log("Clé API chargée :", Boolean(apiKey));
 console.log("Adresse API configurée :", Boolean(apiUrl));
 console.log("Adresse API :", apiUrl || "NON CONFIGURÉE");
+    console.log("VÉRIFICATION AFRIKI : VERSION ACTUALISÉE");
    if (!apiKey) {
       return res.status(503).json({
         erreur: "Clé de paiement de test indisponible"
