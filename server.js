@@ -646,11 +646,39 @@ app.get("/paiement", (req, res) => {
           });
 
         document.getElementById("paymentForm").addEventListener("submit", async (e) => {
-          e.preventDefault();
+  e.preventDefault();
 
-          document.getElementById("message").textContent =
-            "Les paiements sont désactivés pour le moment. Aucun débit ne sera effectué.";
-        });
+  const message = document.getElementById("message");
+  message.textContent = "Préparation du paiement de test...";
+
+  try {
+    const response = await fetch("/api/paiements", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        forfait: document.getElementById("forfait").value,
+        moyen: document.getElementById("moyen").value
+      })
+    });
+
+    const resultat = await response.json();
+
+    if (!response.ok) {
+      throw new Error(resultat.erreur || "Paiement impossible");
+    }
+
+    if (!resultat.lien) {
+      throw new Error("Lien de paiement absent.");
+    }
+
+    window.location.href = resultat.lien;
+
+  } catch (erreur) {
+    message.textContent = erreur.message;
+  }
+});
       </script>
     </body>
     </html>
