@@ -281,7 +281,9 @@ app.get("/api/mikrotik/tickets", async (req, res) => {
 
   const a = Buffer.from(secret);
   const b = Buffer.from(token);
-
+console.log("TICKETS - Secret présent :", Boolean(secret));
+console.log("TICKETS - Longueur secret :", a.length);
+console.log("TICKETS - Longueur reçu :", b.length);
   if (!secret || a.length !== b.length || !timingSafeEqual(a, b)) {
     return res.sendStatus(401);
   }
